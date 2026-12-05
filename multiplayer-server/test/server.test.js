@@ -55,6 +55,7 @@ test("public room creation, invite-code joining and presence", async t => {
   const joined = await waitForMessage(host, "room:joined");
   assert.match(joined.room.code, /^[A-HJ-NP-Z2-9]{6}$/);
   assert.equal(joined.room.players, 1);
+  assert.equal(joined.hostId, joined.playerId);
 
   guest.ws.send(JSON.stringify({ type: "room:join", code: joined.room.code, playerName: "Guest" }));
   const guestJoined = await waitForMessage(guest, "room:joined");
