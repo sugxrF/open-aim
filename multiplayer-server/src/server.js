@@ -78,6 +78,7 @@ function join(ws, code, playerName) {
   const player = { id, name: clean(playerName, 20, "Player"), ws, lastMove: 0 };
   room.players.set(id, player);
   membership.set(ws, { code, playerId: id });
+  if (!room.hostId) room.hostId = id;
   send(ws, "room:joined", { room: summary(room), playerId: id, hostId: room.hostId,
     players: [...room.players.values()].map(p => ({ id: p.id, name: p.name })) });
   broadcast(room, "player:joined", { player: { id, name: player.name }, players: room.players.size }, ws);
@@ -108,8 +109,6 @@ function handle(ws, raw) {
     rooms.set(room.code, room);
     // The creator becomes the first member and room owner.
     join(ws, room.code, msg.playerName);
-    room.hostId = membership.get(ws).playerId;
-    send(ws, "room:host", { hostId: room.hostId });
     publishRooms();
     return;
   }
