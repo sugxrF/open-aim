@@ -111,7 +111,7 @@
     setStatus(message, true);
   }
   function connectNow() {
-    if (socket && socket.readyState === WebSocket.OPEN) { setStatus("Already connected."); return; }
+    if (socket && (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING)) { setStatus("Already connected or connecting."); return; }
     const url = serverInput.value.trim();
     if (!/^wss?:\/\//i.test(url)) return setStatus("Use a ws:// or wss:// server URL.", true);
     localStorage.setItem("ovm-server", url);
@@ -119,6 +119,7 @@
     clearTimeout(reconnectTimer);
     setStatus("Connecting…");
     try { socket = new WebSocket(url); } catch { return disconnect("Invalid server URL."); }
+    const ws = socket;
     socket.addEventListener("open", () => {
       setStatus("Connected · " + url);
       create.disabled = false; refresh.disabled = false;
@@ -152,8 +153,8 @@
         setStatus("You left the room."); drawRooms();
       } else if (msg.type === "error") setStatus(msg.message || "Multiplayer error.", true);
     });
-    socket.addEventListener("close", () => disconnect("Disconnected from multiplayer server."));
-    socket.addEventListener("error", () => setStatus("Could not connect. Check the server URL and that the server is running.", true));
+    socket.addEventListener("close", () => { if (socket === ws) disconnect("Disconnected from multiplayer server."); });
+    socket.addEventListener("error", () => { if (socket === ws) setStatus("Could not connect. Check the server URL and that the server is running.", true); });
   }
 
   launch.addEventListener("click", () => { panel.classList.add("open"); });
