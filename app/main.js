@@ -1575,7 +1575,10 @@ app.whenReady().then(async () => {
     try {
       protocol = new URL(details.url).protocol;
     } catch {}
-    const allowed = ALWAYS_ALLOWED.has(protocol) || isLocal(details.url);
+    // The game remains HTTP-offline, but the multiplayer panel may connect to a
+    // user-selected WebSocket endpoint. Do not allow arbitrary HTTP(S) fetches.
+    const isMultiplayerSocket = details.resourceType === "webSocket" && (protocol === "ws:" || protocol === "wss:");
+    const allowed = ALWAYS_ALLOWED.has(protocol) || isLocal(details.url) || isMultiplayerSocket;
     if (!allowed) console.log(`BLOCKED: ${details.url.slice(0, 120)}`);
     callback({ cancel: !allowed });
   });
