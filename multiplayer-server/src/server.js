@@ -165,11 +165,11 @@ const server = http.createServer((req, res) => {
 
 const wss = new WebSocketServer({ noServer: true, maxPayload: 4096, perMessageDeflate: false });
 server.on("upgrade", (req, socket, head) => {
-  if (req.url !== "/ws") { socket.write("HTTP/1.1 404 Not Found\\r\\n\\r\\n"); return socket.destroy(); }
+  if (req.url !== "/ws") { socket.write("HTTP/1.1 404 Not Found\r\n\r\n"); return socket.destroy(); }
   const allowed = (process.env.ALLOWED_ORIGIN || "").split(",").map(value => value.trim()).filter(Boolean);
   const origin = req.headers.origin;
   if (allowed.length && origin && !allowed.includes(origin)) {
-    socket.write("HTTP/1.1 403 Forbidden\\r\\n\\r\\n");
+    socket.write("HTTP/1.1 403 Forbidden\r\n\r\n");
     return socket.destroy();
   }
   wss.handleUpgrade(req, socket, head, ws => wss.emit("connection", ws, req));
