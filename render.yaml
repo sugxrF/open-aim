@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: openvaim-multiplayer
+    runtime: node
+    rootDir: multiplayer-server
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 20
+      - key: MAX_PLAYERS_PER_ROOM
+        value: 8
+      - key: ALLOWED_ORIGIN
+        value: http://localhost:8000,http://localhost:8137
