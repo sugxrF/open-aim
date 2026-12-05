@@ -55,7 +55,9 @@
   const serverInput = el("input", { class: "ovm-input", placeholder: "WebSocket server URL", value: localStorage.getItem("ovm-server") || DEFAULT_SERVER, "aria-label": "Server URL" });
   const nameInput = el("input", { class: "ovm-input", placeholder: "Your player name", maxlength: "20", value: localStorage.getItem("ovm-name") || "Player", "aria-label": "Player name" });
   const connect = el("button", { class: "ovm-btn primary", type: "button" }, "CONNECT");
-  const create = el("button", { class: "ovm-btn primary", type: "button", disabled: "true" }, "CREATE PUBLIC ROOM");
+  const visibility = el("select", { class: "ovm-input", "aria-label": "Room visibility" });
+  visibility.append(el("option", { value: "public" }, "Public room"), el("option", { value: "private" }, "Private room"));
+  const create = el("button", { class: "ovm-btn primary", type: "button", disabled: "true" }, "CREATE ROOM");
   const codeInput = el("input", { class: "ovm-input", placeholder: "6-CHARACTER CODE", maxlength: "6", "aria-label": "Room code" });
   const join = el("button", { class: "ovm-btn", type: "button", disabled: "true" }, "JOIN");
   const codeLabel = el("div", { id: "ovm-code" });
@@ -66,7 +68,7 @@
   const roomList = el("ul", { id: "ovm-rooms" });
   const refresh = el("button", { class: "ovm-btn", type: "button", disabled: "true" }, "REFRESH LIST");
   const row = (...children) => { const r = el("div", { class: "ovm-row" }); children.forEach(n => r.appendChild(n)); return r; };
-  card.append(close, title, subtitle, row(serverInput, connect), row(nameInput), status, row(create), row(codeInput, join), codeLabel, playersTitle, playersList, row(leave), roomsTitle, roomList, row(refresh));
+  card.append(close, title, subtitle, row(serverInput, connect), row(nameInput), status, row(visibility, create), row(codeInput, join), codeLabel, playersTitle, playersList, row(leave), roomsTitle, roomList, row(refresh));
   panel.appendChild(card);
   document.documentElement.append(launch, panel);
 
@@ -135,12 +137,13 @@
         drawRooms();
       } else if (msg.type === "player:joined") {
         const item = msg.player;
-        const li = el("li", {}, item.name);
+        const li = el("li", { "data-player-id": item.id });
+        li.append(el("span", {}, item.name), el("span", { class: "ovm-muted" }, "PLAYER"));
         playersList.appendChild(li);
         setStatus(item.name + " joined.");
       } else if (msg.type === "player:left") {
+        playersList.querySelector(`[data-player-id="${CSS.escape(msg.playerId)}"]`)?.remove();
         setStatus("A player left.");
-        // Refresh the authoritative player list by rejoining in a later protocol revision.
       } else if (msg.type === "room:host") { hostId = msg.hostId; }
       else if (msg.type === "room:left") {
         currentRoom = null; currentPlayerId = null; hostId = null;
@@ -157,7 +160,7 @@
   close.addEventListener("click", () => panel.classList.remove("open"));
   panel.addEventListener("click", event => { if (event.target === panel) panel.classList.remove("open"); });
   connect.addEventListener("click", connectNow);
-  create.addEventListener("click", () => send("room:create", { name: "Training room", playerName: nameInput.value, isPublic: true, capacity: 8 }));
+  create.addEventListener("click", () => send("room:create", { name: "Training room", playerName: nameInput.value, isPublic: visibility.value === "public", capacity: 8 }));
   join.addEventListener("click", () => send("room:join", { code: codeInput.value.trim().toUpperCase(), playerName: nameInput.value }));
   codeInput.addEventListener("input", () => { codeInput.value = codeInput.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6); });
   leave.addEventListener("click", () => send("room:leave"));
